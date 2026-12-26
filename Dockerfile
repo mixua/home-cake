@@ -1,5 +1,5 @@
 # nginx 1.30.9 на Debian 13; фінальний образ distroless тієї самої версії Debian, без shell
-FROM nginx:1.30.9-trixie@sha256:3365b0811db5367912f2591c660ec6b4ec3795f3a9e02f675104d1bd25bbb652 AS nginx
+FROM nginx:1.31.0-trixie@sha256:800e7c98538c6bf725f5177e841aa720ae0ed1c378bbea368b6330bfe18a36b3 AS nginx
 # бібліотеки, яких немає в distroless/base
 RUN mkdir /libs && cp -L /lib/*-linux-gnu/libcrypt.so.1 /lib/*-linux-gnu/libpcre2-8.so.0 /lib/*-linux-gnu/libzstd.so.1 /libs/
 

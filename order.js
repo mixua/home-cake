@@ -21,22 +21,20 @@ const PIECES = [
   { id: 'nut', name: 'Горішки зі згущеним молоком', price: 20 },
   { id: 'tube', name: 'Трубочки зі згущеним молоком', price: 45 }
 ];
-// kg: ціна за кілограм, min і max: вага; from: ціна «від»; sizes: розміри; fills: начинки; pieces: що можна скласти поштучно.
+// kg: ціна за кілограм, min і max: вага; sizes: розміри; fills: начинки; pieces: що можна скласти поштучно.
 const CAKES = [
   { id: 'bento', name: 'Бенто-торти', price: 'від 550 грн', sizes: [{ name: 'Mini', size: '350–500 г', price: '550–650 грн' }, { name: 'Maxi', size: '600–800 г', price: '650–850 грн' }], fills: ['Снікерс', 'Чорний ліс', 'Медівник', 'Спартак', 'Вишня-шоколад', 'Червоний оксамит', 'Банан-карамель'] },
   { id: 'classic', name: 'Класичні торти', kg: 650, min: 1.5, fills: ['Наполеон', 'Медовик', 'Спартак'] },
   { id: 'biscuit', name: 'Бісквітні торти', kg: 900, min: 1.5, fills: ['Снікерс', 'Чорний ліс (Шварцвальд)', 'Рафаелло', 'Червоний оксамит', 'Молочна дівчинка', 'Ваніль-полуниця', 'Празький', 'П’яна вишня', 'Три зустрічі'] },
   { id: 'mousse', name: 'Мусові торти', kg: 1200, min: 0.8, max: 2, step: 0.2, fills: ['Три шоколади', 'Вишня-шоколад', 'Полуничний пломбір', 'Кавове тірамісу', 'Смородина-лимон'] },
-  { id: 'party', name: 'Святкові торти із декором', kg: 1100, min: 1.5, from: true },
   { id: 'idea', name: 'Торт за вашою ідеєю', price: 'після погодження ескізу' },
-  { id: 'tasting', name: 'Дегустаційний набір начинок', price: '450 грн' },
   { id: 'sweets', name: 'Десерти й кенді-бар', price: 'від 15 грн за штуку', pieces: PIECES.map(p => p.id), minPieces: 4 },
-  { id: 'gift', name: 'Подарункові набори', price: 'після погодження складу', pieces: ['trifle', 'cupcake', 'eskimo', 'zefir', 'nut', 'tube', 'crinkle', 'ginger'], minPieces: 1, agreed: true }
+  { id: 'gift', name: 'Подарункові набори', price: 'залежить від складу', pieces: ['trifle', 'cupcake', 'eskimo', 'zefir', 'nut', 'tube', 'crinkle', 'ginger'], minPieces: 1, set: true }
 ];
 const ADVISE = 'Порадьте';
 const MIN_DAYS = 4, OPEN = 9, CLOSE = 21; // CLOSE: останній час, який можна вибрати
 const uah = n => String(Math.round(n)).replace(/\B(?=(\d{3})+$)/g, '\u00a0') + ' грн';
-const priceOf = c => c.kg ? `${c.from ? 'від ' : ''}${uah(c.kg)} за кг` : c.price;
+const priceOf = c => c.kg ? `${uah(c.kg)} за кг` : c.price;
 const piecesOf = c => PIECES.filter(p => c.pieces.includes(p.id));
 const iso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 const minDate = () => { const d = new Date(); return iso(new Date(d.getFullYear(), d.getMonth(), d.getDate() + MIN_DAYS)); };
@@ -49,7 +47,7 @@ const form = $('#form'), weight = $('#weight'), date = $('#date'), time = $('#ti
 const line = (name, size, price) => `<b>${name}</b>${size ? ` <i>${size}</i>` : ''}<span>${price}</span>`;
 const about = c => c.sizes ? `<ul>${c.sizes.map(z => `<li><p>${line(z.name, z.size, z.price)}</p></li>`).join('')}</ul>` + kindsText(c.fills)
   : c.fills ? kindsText(c.fills)
-  : c.agreed ? kindsText(piecesOf(c).map(p => p.name))
+  : c.set ? kindsText(piecesOf(c).map(p => p.name))
   : c.pieces ? `<ul>${piecesOf(c).map(p => `<li><p>${line(p.name, p.size, uah(p.price))}</p>${p.kinds ? kindsText(p.kinds) : ''}</li>`).join('')}</ul>` : '';
 const kindsText = a => `<p class="kinds">${a.join(', ')}</p>`;
 $('#list').innerHTML = CAKES.map(c => `<li><button type="button" data-pick="${c.id}"><b>${c.name}</b><span>${c.price && !/\d/.test(c.price) ? 'ціна ' : ''}${priceOf(c)}</span></button>${about(c)}</li>`).join('');
@@ -83,14 +81,14 @@ function rows(full) {
   const c = cake(), kg = kilos(weight.value), r = [];
   r.push(['Позиція', c ? c.name : 'ще не обрано']);
   if (c && c.sizes) { const z = c.sizes.find(x => x.name === chosen('size')); if (z) r.push(['Розмір', `${z.name}, ${z.size}`]); r.push(['Ціна', z ? z.price : c.price]); }
-  else if (c && c.kg) { r.push(['Вага', weightOk(c, kg) ? kgText(kg) : `від ${kgText(c.min)}`]); r.push(['Ціна', weightOk(c, kg) ? `${c.from ? 'від ' : ''}${uah(c.kg * kg)}` : priceOf(c)]); }
+  else if (c && c.kg) { r.push(['Вага', weightOk(c, kg) ? kgText(kg) : `від ${kgText(c.min)}`]); r.push(['Ціна', weightOk(c, kg) ? uah(c.kg * kg) : priceOf(c)]); }
   else if (c && c.pieces) {
     let sum = 0;
     for (const p of piecesOf(c)) if (qty[p.id]) {
       const kinds = [...form.querySelectorAll(`[data-piece=${p.id}] input:checked`)].map(i => i.value); sum += p.price * qty[p.id];
       r.push([p.name, `${qty[p.id]} шт.${kinds.length ? '\n' + kinds.join(', ') : ''}`]);
     }
-    r.push(['Ціна', sum && !c.agreed ? uah(sum) : c.price]);
+    r.push(['Ціна', sum ? uah(sum) : c.price]);
   } else if (c) r.push(['Ціна', c.price]);
   if (c && c.fills && chosen('fill')) r.splice(1, 0, ['Начинка', chosen('fill') === ADVISE ? 'порадьте' : chosen('fill')]);
   if (sample) r.push(['Зразок', full ? `${sample.name} (фото ${sample.id})` : sample.name]);

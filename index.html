@@ -46,29 +46,29 @@
         <p><a class="btn" href="#order">Замовити торт</a></p>
       </div>
       <div class="scene" data-in="2.25" data-out="3.2">
-        <h2>Бісквітний торт із&nbsp;ягодами</h2>
+        <h2>Бісквітні торти</h2>
         <p class="lead">Вишні, малина й карамель, що ще тече.</p>
-        <p class="price">від 850 грн за кг</p>
-        <p><a class="link" href="#order" data-pick="berry">Обрати цей торт</a></p>
+        <p class="price">900 грн за кг</p>
+        <p><a class="link" href="#order" data-pick="biscuit">Обрати бісквітний</a></p>
       </div>
       <div class="scene" data-in="4.15" data-out="5.05">
-        <h2>Дегустаційний набір начинок</h2>
-        <p class="lead">Найважливіше в&nbsp;торті всередині. Спробуйте, перш ніж обирати.</p>
-        <p class="price">450 грн</p>
-        <p><a class="link" href="#order" data-pick="tasting">Обрати набір</a></p>
+        <h2>Начинка на&nbsp;ваш смак</h2>
+        <p class="lead">Найважливіше в&nbsp;торті всередині. «Рафаелло», «Празький», «П’яна вишня» чи&nbsp;інша: обирайте свою.</p>
+        <p><a class="link" href="#torty">Усі начинки й&nbsp;ціни</a></p>
       </div>
       <div class="scene two" data-in="6.0" data-out="7.05">
         <div><h2>Класичні торти</h2>
-        <p class="lead">Медовик і «Наполеон»: у&nbsp;них усе тримається на&nbsp;коржах.</p>
-        <p class="price">від 750 грн за кг</p></div>
+        <p class="lead">Медовик, «Наполеон» і «Спартак»: у&nbsp;них усе тримається на&nbsp;коржах.</p>
+        <p class="price">650 грн за кг</p></div>
         <div><h3>Торт за вашою ідеєю</h3>
         <p class="lead">Складемо з чого завгодно. Ціна після погодження ескізу.</p></div>
       </div>
       <div class="scene two" data-in="8.2" data-out="99">
-        <div><h2>Святковий торт із&nbsp;декором</h2>
-        <p class="price">від 1 100 грн за кг</p></div>
-        <div><h3>Бенто-торт</h3>
-        <p class="lead">Маленьке свято, від 600 грн.</p></div>
+        <div><h2>Бенто-торти</h2>
+        <p class="lead">Маленьке свято вагою до&nbsp;800&nbsp;г.</p>
+        <p class="price">від 550 грн</p></div>
+        <div><h3>Десерти й&nbsp;кенді-бар</h3>
+        <p class="lead">Капкейки, трайфли, зефір. Від 15 грн за&nbsp;штуку.</p></div>
         <p><a class="btn" href="#order">Замовити торт</a></p>
       </div>
       <div class="labels" aria-hidden="true">
@@ -94,7 +94,7 @@
 <section class="menu wrap" id="torty">
   <div class="menu-head">
     <h2>Торти й&nbsp;десерти</h2>
-    <p>Торти з ціною за кілограм печемо від&nbsp;1,5&nbsp;кг.</p>
+    <p>Мусові торти печемо вагою від&nbsp;800&nbsp;г до&nbsp;2&nbsp;кг, інші торти з&nbsp;ціною за&nbsp;кілограм від&nbsp;1,5&nbsp;кг.</p>
   </div>
   <ul id="list"></ul>
 </section>
@@ -126,14 +126,30 @@
           <button class="link" type="button" id="sample-off">Прибрати</button>
         </div>
       </fieldset>
+      <fieldset id="f-size" aria-describedby="e-size" hidden>
+        <legend>Розмір</legend>
+        <div class="picks" id="sizes"></div>
+        <p class="err" id="e-size"></p>
+      </fieldset>
+      <fieldset id="f-fill" aria-describedby="e-fill" hidden>
+        <legend>Начинка</legend>
+        <div class="picks" id="fills"></div>
+        <p class="err" id="e-fill"></p>
+      </fieldset>
+      <fieldset id="f-pieces" aria-describedby="h-pieces e-pieces" hidden>
+        <legend>Скільки штук?</legend>
+        <p class="help" id="h-pieces"></p>
+        <p class="err" id="e-pieces"></p>
+        <ul class="pieces" id="pieces"></ul>
+      </fieldset>
       <div class="field" id="f-weight" hidden>
         <label for="weight">Вага, кг</label>
         <div class="stepper">
-          <button type="button" data-step="-0.5" aria-label="Менше на пів кілограма">−</button>
+          <button type="button" data-step="-1" aria-label="Менша вага">−</button>
           <input id="weight" inputmode="decimal" value="1,5" autocomplete="off" aria-describedby="h-weight e-weight">
-          <button type="button" data-step="0.5" aria-label="Більше на пів кілограма">+</button>
+          <button type="button" data-step="1" aria-label="Більша вага">+</button>
         </div>
-        <p class="help" id="h-weight">Найменше 1,5 кг.</p>
+        <p class="help" id="h-weight"></p>
         <p class="err" id="e-weight"></p>
       </div>
       <div class="pair">

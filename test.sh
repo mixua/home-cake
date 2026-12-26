@@ -33,6 +33,11 @@ expect() { # код шлях
 refs=$(grep -oE '(src|href)="[^"]+"' index.html | cut -d'"' -f2 | grep -vE '^(#|[a-z]+:)' | sort -u)
 for p in $refs robots.txt sitemap.xml img/og.jpg; do expect 200 "/$p"; done
 expect 200 /
+page=$(curl -s "$base/")
+for f in style.css story.js order.js gallery.js; do
+  v=$(grep -oE "\"$f\?v=[0-9a-f]{8}\"" <<<"$page" | tr -d '"') || fail "$f без версії на сторінці"
+  expect 200 "/$v"
+done
 
 ids=$(grep -oE "^ +\[[0-9]+, '" gallery.js | grep -oE '[0-9]+')
 [ -n "$ids" ] || fail "у gallery.js не знайдено фото"

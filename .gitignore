@@ -1,0 +1,26 @@
+# публічне лише те, що перелічено
+/*
+!.dockerignore
+!.github
+!.gitignore
+!.gitleaks.toml
+!.env.example
+!Dockerfile
+!LICENSE
+!README.md
+!SECURITY.md
+!apple-touch-icon.png
+!deploy-rock.sh
+!favicon.svg
+!fonts
+!gallery.js
+!img
+!index.html
+!nginx.conf
+!order.js
+!robots.txt
+!sitemap.xml
+!story.js
+!style.css
+!test.sh
+.DS_Store

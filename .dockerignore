@@ -1,0 +1,15 @@
+# усе заборонено, крім файлів сайту
+*
+!nginx.conf
+!index.html
+!style.css
+!story.js
+!order.js
+!gallery.js
+!robots.txt
+!sitemap.xml
+!favicon.svg
+!apple-touch-icon.png
+!img
+!fonts
+**/.DS_Store

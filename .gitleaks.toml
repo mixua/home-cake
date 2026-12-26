@@ -1,0 +1,31 @@
+# Типові правила плюс приватні IP і адреси пошти
+[extend]
+useDefault = true
+
+[[rules]]
+id = "private-ipv4"
+description = "Приватна IPv4 адреса (RFC 1918, CGNAT)"
+regex = '''(?:^|[^0-9.])((?:10(?:\.(?:25[0-5]|2[0-4]\d|1?\d?\d)){3}|(?:172\.(?:1[6-9]|2\d|3[01])|192\.168|100\.(?:6[4-9]|[7-9]\d|1[01]\d|12[0-7]))(?:\.(?:25[0-5]|2[0-4]\d|1?\d?\d)){2}))(?:\.?$|\.?[^0-9.])'''
+secretGroup = 1
+keywords = ["10.", "172.", "192.168.", "100."]
+[[rules.allowlists]]
+paths = ['''^(?:.*/)?img/''', '''\.(?:woff2|webp|png|jpg)$''', '''(?:^|/)fonts/OFL\.txt$''']
+
+[[rules]]
+id = "email-address"
+description = "Адреса пошти"
+regex = '''\b[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}\b'''
+keywords = ["@"]
+[[rules.allowlists]]
+paths = ['''^(?:.*/)?img/''', '''\.(?:woff2|webp|png|jpg)$''', '''(?:^|/)fonts/OFL\.txt$''']
+[[rules.allowlists]]
+regexTarget = "match"
+regexes = ['''@example\.(?:com|org|net)$''']
+
+# публічний ключ форми, його й так бачить кожен відвідувач
+[[rules]]
+id = "generic-api-key"
+[[rules.allowlists]]
+condition = "AND"
+paths = ['''(?:^|/)order\.js$''']
+regexes = ['''^3177dcd0-b7ec-4a9e-8e29-d8ff3457ebbb$''']

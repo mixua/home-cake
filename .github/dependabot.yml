@@ -12,3 +12,7 @@ updates:
       interval: weekly
     cooldown:
       default-days: 7
+    ignore:
+      # лишаємося на стабільній гілці nginx (парні версії), нову гілку вибираємо вручну
+      - dependency-name: nginx
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]

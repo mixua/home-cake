@@ -14,7 +14,7 @@ else
   docker buildx build --platform linux/arm64 --provenance=false -f bot/Dockerfile -t $IMG:rock --load .
   run "sudo -n docker tag $IMG:rock $IMG:previous 2>/dev/null || true"
   docker save $IMG:rock | gzip | run 'gunzip | sudo -n docker load'
-  run 'cat > /tmp/order-bot-firewall && sudo -n install -m 755 -o root -g root /tmp/order-bot-firewall /etc/order-bot/firewall.sh; rm -f /tmp/order-bot-firewall' <bot/home/firewall.sh
+  run 'sudo -n tee /etc/order-bot/firewall.sh >/dev/null && sudo -n chmod 755 /etc/order-bot/firewall.sh' <bot/home/firewall.sh
   run 'sudo -n tee /etc/systemd/system/order-bot.service >/dev/null' <bot/home/order-bot.service
 fi
 

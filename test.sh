@@ -69,7 +69,8 @@ for p in $refs robots.txt sitemap.xml img/og.jpg; do expect 200 "/$p"; done
 for p in $(grep -oE 'cake\.mixua\.net/[^<]*' sitemap.xml | sed 's#^[^/]*/##'); do
   expect 200 "/$p"
   grep -qF "<link rel=\"canonical\" href=\"https://cake.mixua.net/$p\">" "$p" || fail "$p: canonical не збігається із sitemap.xml"
-  curl -s "$base/$p" | grep -qE '"style\.css\?v=[0-9a-f]{8}"' || fail "$p: style.css без версії"
+  html=$(curl -s "$base/$p") # не через конвеєр: grep -q закриває його раніше, і curl повертає помилку
+  grep -qE '"style\.css\?v=[0-9a-f]{8}"' <<<"$html" || fail "$p: style.css без версії"
 done
 expect 200 /
 page=$(curl -s "$base/")

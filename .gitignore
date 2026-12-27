@@ -10,12 +10,15 @@
 !README.md
 !SECURITY.md
 !apple-touch-icon.png
+!bento-torty.html
 !deploy-rock.sh
+!dytiachi-torty.html
 !favicon.svg
 !fonts
 !gallery.js
 !img
 !index.html
+!musovi-torty.html
 !nginx.conf
 !order.js
 !robots.txt
@@ -23,4 +26,5 @@
 !story.js
 !style.css
 !test.sh
+!vesilni-torty.html
 .DS_Store

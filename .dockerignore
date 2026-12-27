@@ -2,6 +2,10 @@
 *
 !nginx.conf
 !index.html
+!bento-torty.html
+!dytiachi-torty.html
+!musovi-torty.html
+!vesilni-torty.html
 !style.css
 !story.js
 !order.js

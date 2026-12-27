@@ -100,10 +100,9 @@ const GROUPS = ['cake', 'size', 'fill', 'pieces']; // тут кілька кно
 const target = k => GROUPS.includes(k) ? $(`#f-${k} input, #f-${k} button`) : $('#' + k);
 function show(k) { const m = checks[k](); $('#e-' + k).textContent = m; if (!GROUPS.includes(k)) target(k).setAttribute('aria-invalid', !!m); return m; }
 
-// Номер замовлення: день і місяць та три випадкові знаки без схожих (0 і O, 1 і I). Той самий у листі, у Telegram і на екрані.
+// Номер замовлення: день і місяць та три випадкові цифри, щоб легко запам'ятати й продиктувати. Той самий у листі, у Telegram і на екрані.
 // Лишається незмінним під час повторної спроби, тому дублікат легко помітити.
-const ABC = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ'; // 32 знаки, тож залишок від ділення байта розподілено рівно
-const newId = () => { const d = new Date(), r = crypto.getRandomValues(new Uint8Array(3)); return String(d.getDate()).padStart(2, '0') + String(d.getMonth() + 1).padStart(2, '0') + '-' + [...r].map(b => ABC[b % 32]).join(''); };
+const newId = () => { const d = new Date(), two = n => String(n).padStart(2, '0'), r = crypto.getRandomValues(new Uint16Array(1))[0] % 1000; return `${two(d.getDate())}${two(d.getMonth() + 1)}-${String(r).padStart(3, '0')}`; };
 let orderId = '';
 // Те саме замовлення полями: ціну й назви бот бере зі свого catalog.js, а не звідси
 function fields() {

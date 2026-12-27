@@ -72,7 +72,7 @@ func newRig(t *testing.T) *rig {
 
 func order(change map[string]any) map[string]any {
 	o := map[string]any{
-		"id": "2712-K7M", "cake": "biscuit", "fill": "Снікерс", "kg": 2, "date": "2027-01-10", "time": "14:00",
+		"id": "2712-417", "cake": "biscuit", "fill": "Снікерс", "kg": 2, "date": "2027-01-10", "time": "14:00",
 		"note": "без горіхів", "name": "Олена", "phone": "050 123 45 67", "token": "good",
 	}
 	for k, v := range change {
@@ -108,7 +108,7 @@ func TestSent(t *testing.T) {
 	if w.Code != 200 || len(g.sent) != 1 {
 		t.Fatalf("код %d, надіслано %d", w.Code, len(g.sent))
 	}
-	want := "Нове замовлення № 2712-K7M\n\nБісквітні торти\nНачинка: Снікерс\nВага: 2 кг\nЦіна: 1 600 грн\n" +
+	want := "Нове замовлення № 2712-417\n\nБісквітні торти\nНачинка: Снікерс\nВага: 2 кг\nЦіна: 1 600 грн\n" +
 		"Зразок: https://cake.example/img/roboty/r5861.webp\n\nВидача: неділя, 10 січня 2027, 14:00\nІм’я: Олена 🎂\nТелефон: +380501234567\n\nПобажання: без горіхів https://evil.example"
 	if got := g.sent[0]["text"]; got != want {
 		t.Errorf("текст:\n%s", got)
@@ -167,7 +167,8 @@ func TestKinds(t *testing.T) {
 		"поганий телефон":    {map[string]any{"phone": "12345"}, ""},
 		"текст у телефоні":   {map[string]any{"phone": "0501234567 x"}, ""},
 		"телефон +380":       {map[string]any{"phone": "+38 (050) 123-45-67"}, "Телефон: +380501234567"},
-		"поганий номер":      {map[string]any{"id": "2712-K7M\nx"}, ""},
+		"поганий номер":      {map[string]any{"id": "2712-417\nx"}, ""},
+		"літери в номері":    {map[string]any{"id": "2712-K7M"}, ""},
 		"від’ємний зразок":   {map[string]any{"sample": -1}, ""},
 		"підроблене поле":    {map[string]any{"note": "ок\nЦіна: 1 грн\u202e"}, "Побажання: ок Ціна: 1 грн"},
 		"довгі побажання":    {map[string]any{"note": strings.Repeat("я", 5000)}, "повністю в листі"},
@@ -361,7 +362,7 @@ func TestNoLeaks(t *testing.T) {
 			t.Errorf("витік %q:\n%s", s, out.String())
 		}
 	}
-	if !strings.Contains(g.logs.String(), "2712-K7M") || !strings.Contains(g.logs.String(), "level=ERROR") {
+	if !strings.Contains(g.logs.String(), "2712-417") || !strings.Contains(g.logs.String(), "level=ERROR") {
 		t.Errorf("журнал неповний:\n%s", g.logs.String())
 	}
 }

@@ -45,7 +45,7 @@ const (
 )
 
 var (
-	idRe    = regexp.MustCompile(`^(?:0[1-9]|[12]\d|3[01])(?:0[1-9]|1[0-2])-[2-9A-HJ-NP-Z]{3}$`)
+	idRe    = regexp.MustCompile(`^(?:0[1-9]|[12]\d|3[01])(?:0[1-9]|1[0-2])-\d{3}$`)
 	phoneRe = regexp.MustCompile(`^(?:\+?38)?(0\d{9})$`)
 	phoneCh = regexp.MustCompile(`^[\d\s()+-]+$`)
 	spaceRe = regexp.MustCompile(`[\s()-]`)

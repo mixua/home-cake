@@ -6,13 +6,12 @@ PORT=${PORT:-18080} IMG=toy-samyi-tort:test NAME=toy-samyi-tort-test-$$
 base=http://127.0.0.1:$PORT
 fail() { echo "ПОМИЛКА: $*" >&2; exit 1; }
 
-for f in order.js gallery.js story.js; do node --check "$f" || fail "синтаксис $f"; done
+for f in catalog.js order.js gallery.js story.js; do node --check "$f" || fail "синтаксис $f"; done
 
-# ціни й начинки в HTML написано вручну, тому звіряємо їх з order.js
-node <<'JS' || fail "ціни або начинки не збігаються з order.js"
-const fs = require('fs'), assert = require('assert'), read = f => fs.readFileSync(f, 'utf8'), js = read('order.js');
-const list = n => js.match(new RegExp(`const ${n} = \\[[\\s\\S]*?\\n\\];`))[0];
-const [PIECES, CAKES] = new Function(`${list('PIECES')}${list('CAKES')}return [PIECES, CAKES]`)();
+# ціни й начинки в HTML написано вручну, тому звіряємо їх з catalog.js
+node <<'JS' || fail "ціни або начинки не збігаються з catalog.js"
+const fs = require('fs'), assert = require('assert'), read = f => fs.readFileSync(f, 'utf8');
+const raw = read('catalog.js'), { pieces: PIECES, cakes: CAKES } = JSON.parse(raw.slice(raw.indexOf('{'), raw.lastIndexOf('}') + 1)); // бот читає так само
 const cake = id => CAKES.find(c => c.id === id), num = s => s.match(/\d+/g).map(Number);
 const menu = JSON.parse(read('index.html').match(/ld\+json">\n(.*)\n/)[1]).hasMenu.hasMenuSection.flatMap(s => s.hasMenuItem);
 const got = menu.map(({ name, offers: o }) => [name, o.lowPrice ? [o.lowPrice, o.highPrice] : [o.price ?? o.priceSpecification.price]]);
@@ -31,6 +30,17 @@ for (const [f, a] of Object.entries(pages)) { const t = flat(read(`${f}.html`).s
 const ok = new Set([...PIECES.map(p => p.price), ...CAKES.flatMap(c => c.kg ? [c.kg, ...[0.8, 1, 1.4, 2, 3, 5].map(n => n * c.kg)] : c.sizes ? c.sizes.flatMap(z => num(z.price)) : [])]);
 for (const f of Object.keys(pages)) for (const m of flat(read(`${f}.html`)).matchAll(/(\d+) грн/g)) assert(ok.has(+m[1]), `${f}.html: зайва ціна ${m[0]}`);
 JS
+
+# адреса бота має бути дозволена в CSP, інакше браузер мовчки заблокує копію замовлення
+bot=$(sed -nE "s/^const BOT_ENDPOINT = '([^']*)'.*/\1/p" order.js)
+if [ -n "$bot" ]; then
+  [[ "$bot" =~ ^(https://[^/]+)?/order$ ]] || fail "BOT_ENDPOINT має бути /order або https://…/order"
+  allowed() { grep -qE "Content-Security-Policy \"([^\"]*; )?$1 [^;\"]*$2[ ;\"]" nginx.conf || fail "у CSP, $1 немає $2"; }
+  allowed connect-src "${BASH_REMATCH[1]:-'self'}"
+  allowed script-src https://challenges.cloudflare.com
+  allowed frame-src https://challenges.cloudflare.com
+  grep -qE "^const TURNSTILE_KEY = '[^']+'" order.js || fail "немає TURNSTILE_KEY"
+fi
 
 meta=$(LC_ALL=C grep -rlaE 'Exif|EXIF' img || true) # там буває GPS
 [ -z "$meta" ] || fail "приберіть метадані EXIF: $meta"
@@ -59,11 +69,12 @@ for p in $refs robots.txt sitemap.xml img/og.jpg; do expect 200 "/$p"; done
 for p in $(grep -oE 'cake\.mixua\.net/[^<]*' sitemap.xml | sed 's#^[^/]*/##'); do
   expect 200 "/$p"
   grep -qF "<link rel=\"canonical\" href=\"https://cake.mixua.net/$p\">" "$p" || fail "$p: canonical не збігається із sitemap.xml"
-  curl -s "$base/$p" | grep -qE '"style\.css\?v=[0-9a-f]{8}"' || fail "$p: style.css без версії"
+  html=$(curl -s "$base/$p") # не через конвеєр: grep -q закриває його раніше, і curl повертає помилку
+  grep -qE '"style\.css\?v=[0-9a-f]{8}"' <<<"$html" || fail "$p: style.css без версії"
 done
 expect 200 /
 page=$(curl -s "$base/")
-for f in style.css story.js order.js gallery.js; do
+for f in style.css story.js catalog.js order.js gallery.js; do
   v=$(grep -oE "\"$f\?v=[0-9a-f]{8}\"" <<<"$page" | tr -d '"') || fail "$f без версії на сторінці"
   expect 200 "/$v"
 done

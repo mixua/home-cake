@@ -10,6 +10,11 @@ secretGroup = 1
 keywords = ["10.", "172.", "192.168.", "100."]
 [[rules.allowlists]]
 paths = ['''^(?:.*/)?img/''', '''\.(?:woff2|webp|png|jpg)$''', '''(?:^|/)fonts/OFL\.txt$''']
+# стандартні діапазони приватних мереж, які закриває фаєрвол бота
+[[rules.allowlists]]
+condition = "AND"
+paths = ['''^bot/home/firewall\.sh$''']
+regexes = ['''^(?:10\.0\.0\.0|100\.64\.0\.0|172\.16\.0\.0|192\.168\.0\.0)$''']
 
 [[rules]]
 id = "email-address"

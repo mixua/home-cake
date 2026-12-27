@@ -16,3 +16,15 @@ updates:
       # лишаємося на стабільній гілці nginx (парні версії), нову гілку вибираємо вручну
       - dependency-name: nginx
         update-types: ["version-update:semver-major", "version-update:semver-minor"]
+  - package-ecosystem: docker
+    directory: /bot
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+  - package-ecosystem: terraform
+    directory: /bot/infra
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7

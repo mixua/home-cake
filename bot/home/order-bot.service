@@ -1,0 +1,24 @@
+# Бот замовлень. Спершу фаєрвол, і лише потім контейнер.
+[Unit]
+Description=Order bot
+Requires=docker.service
+After=docker.service network-online.target
+Wants=network-online.target
+StartLimitIntervalSec=0
+
+[Service]
+ExecStartPre=/etc/order-bot/firewall.sh
+ExecStartPre=-/usr/bin/docker rm -f order-bot
+ExecStart=/usr/bin/docker run --rm --name order-bot --network host --dns 1.1.1.1 --dns 1.0.0.1 \
+  --user 65533:65533 --read-only --cap-drop=ALL --security-opt no-new-privileges \
+  --memory 64m --pids-limit 64 --log-driver none \
+  -v /etc/order-bot/secrets:/run/secrets:ro --env-file /etc/order-bot/env \
+  -e LISTEN=127.0.0.1:8081 -e PROXY_HOPS=1 \
+  -e TELEGRAM_TOKEN_FILE=/run/secrets/telegram -e TURNSTILE_SECRET_FILE=/run/secrets/turnstile \
+  toy-samyi-tort-bot:rock
+ExecStop=/usr/bin/docker stop -t 10 order-bot
+Restart=always
+RestartSec=15
+
+[Install]
+WantedBy=multi-user.target

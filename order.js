@@ -3,7 +3,7 @@ const ORDER_ENDPOINT = 'https://api.web3forms.com/submit'; // адреса пр�
 const ORDER_ACCESS_KEY = '3177dcd0-b7ec-4a9e-8e29-d8ff3457ebbb'; // публічний ключ форми, якщо приймач його просить
 // Копія замовлення в Telegram (bot/). Поки порожньо, замовлення йде лише на пошту.
 const BOT_ENDPOINT = ''; // '/order', коли бот поруч із сайтом (nginx.conf), або https://…/order на іншому хостингу
-const TURNSTILE_KEY = ''; // публічний ключ віджета Cloudflare Turnstile
+const TURNSTILE_KEY = '0x4AAAAAAHEpXUK3BFMstf_U'; // публічний ключ віджета Cloudflare Turnstile
 // ▲▲▲ Цей файл бачать усі відвідувачі: не вписуйте сюди пошту, паролі чи токен бота.
 
 (() => {

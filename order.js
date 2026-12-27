@@ -2,7 +2,7 @@
 const ORDER_ENDPOINT = 'https://api.web3forms.com/submit'; // адреса приймача форми, починається з https://
 const ORDER_ACCESS_KEY = '3177dcd0-b7ec-4a9e-8e29-d8ff3457ebbb'; // публічний ключ форми, якщо приймач його просить
 // Копія замовлення в Telegram (bot/). Поки порожньо, замовлення йде лише на пошту.
-const BOT_ENDPOINT = ''; // адреса сервісу з bot/, закінчується на /order; її origin треба додати в CSP у nginx.conf
+const BOT_ENDPOINT = ''; // '/order', коли бот поруч із сайтом (nginx.conf), або https://…/order на іншому хостингу
 const TURNSTILE_KEY = ''; // публічний ключ віджета Cloudflare Turnstile
 // ▲▲▲ Цей файл бачать усі відвідувачі: не вписуйте сюди пошту, паролі чи токен бота.
 
@@ -134,17 +134,19 @@ let widget = null;
 function guard() {
   if (!BOT_ENDPOINT || !TURNSTILE_KEY || guard.on) return; guard.on = true;
   const s = document.createElement('script'); s.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit'; s.async = true;
-  s.onload = () => turnstile.ready(() => { widget = turnstile.render('#human', { sitekey: TURNSTILE_KEY, action: 'order', appearance: 'interaction-only', language: 'uk' }); });
+  s.onload = () => { widget = turnstile.render('#human', { sitekey: TURNSTILE_KEY, action: 'order', appearance: 'interaction-only', language: 'uk' }); };
   document.head.append(s);
 }
 // Копія в Telegram. Повертає true, якщо бот прийняв; збій тут не заважає листу.
 async function sendBot(order) {
-  const token = widget !== null && turnstile.getResponse(widget); if (!token) return false;
   const stop = new AbortController(), timer = setTimeout(() => stop.abort(), 10000);
   try {
+    let token; // перевірка могла ще не закінчитися, чекаємо до 4 секунд
+    for (let i = 0; i < 20 && !(token = widget !== null && turnstile.getResponse(widget)); i++) await new Promise(r => setTimeout(r, 200));
+    if (!token) return false;
     const res = await fetch(BOT_ENDPOINT, { method: 'POST', signal: stop.signal, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...order.fields, token }) });
     return res.ok;
-  } catch { return false; } finally { clearTimeout(timer); turnstile.reset(widget); } // ключ перевірки одноразовий
+  } catch { return false; } finally { clearTimeout(timer); try { turnstile.reset(widget); } catch { /* віджета немає */ } } // ключ перевірки одноразовий
 }
 // Обидва шляхи незалежні: досить, щоб спрацював один
 async function deliver(order) {

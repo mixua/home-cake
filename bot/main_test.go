@@ -12,6 +12,7 @@ import (
 	"strings"
 	"testing"
 	"time"
+	"unicode/utf16"
 )
 
 const (
@@ -103,14 +104,24 @@ func (g *rig) do(body any, change func(*http.Request)) *httptest.ResponseRecorde
 
 func TestSent(t *testing.T) {
 	g := newRig(t)
-	w := g.do(order(map[string]any{"sample": 5861}), nil)
+	w := g.do(order(map[string]any{"sample": 5861, "name": "Олена 🎂", "note": "без горіхів\nhttps://evil.example"}), nil)
 	if w.Code != 200 || len(g.sent) != 1 {
 		t.Fatalf("код %d, надіслано %d", w.Code, len(g.sent))
 	}
 	want := "Нове замовлення № 2712-K7M\n\nБісквітні торти\nНачинка: Снікерс\nВага: 2 кг\nЦіна: 1 600 грн\n" +
-		"Зразок: https://cake.example/img/roboty/r5861.webp\n\nВидача: неділя, 10 січня 2027, 14:00\nІм’я: Олена\nТелефон: +380501234567\n\nПобажання: без горіхів"
+		"Зразок: https://cake.example/img/roboty/r5861.webp\n\nВидача: неділя, 10 січня 2027, 14:00\nІм’я: Олена 🎂\nТелефон: +380501234567\n\nПобажання: без горіхів https://evil.example"
 	if got := g.sent[0]["text"]; got != want {
 		t.Errorf("текст:\n%s", got)
+	}
+	raw, _ := json.Marshal(g.sent[0]["entities"])
+	var typed []entity
+	_ = json.Unmarshal(raw, &typed)
+	u, marked := utf16.Encode([]rune(want)), []string{}
+	for _, e := range typed {
+		marked = append(marked, e.Type+"="+string(utf16.Decode(u[e.Offset:e.Offset+e.Length])))
+	}
+	if strings.Join(marked, "|") != "code=Олена 🎂|code=без горіхів https://evil.example" {
+		t.Errorf("позначки: %q", marked)
 	}
 	if g.sent[0]["parse_mode"] != nil || g.sent[0]["chat_id"] != float64(-100) {
 		t.Errorf("запит: %v", g.sent[0])
@@ -255,6 +266,9 @@ func TestLimiterMemory(t *testing.T) {
 	if !l.allow("a", now) || !l.allow("b", now) || l.allow("c", now) {
 		t.Error("кількість ключів не обмежено")
 	}
+	if !l.overflow(now, time.Hour) || l.overflow(now, time.Hour) {
+		t.Error("про переповнення попереджаємо один раз")
+	}
 	if !l.allow("c", now.Add(2*time.Minute)) || len(l.seen) != 1 {
 		t.Error("старі ключі не прибрано")
 	}
@@ -397,6 +411,25 @@ func TestConfigure(t *testing.T) {
 		set(c[0], c[1])
 		if _, err := configure(log); err == nil || strings.Contains(err.Error(), "SECRETVALUE") {
 			t.Errorf("%v: %v", c, err)
+		}
+	}
+}
+
+// Найбільше можливе замовлення має вміститися в одне повідомлення.
+func TestLongestFits(t *testing.T) {
+	g := newRig(t)
+	for _, k := range g.catalog.Cakes {
+		if len(k.Pieces) == 0 {
+			continue
+		}
+		var list []any
+		for _, id := range k.Pieces {
+			list = append(list, map[string]any{"id": id, "qty": maxQty, "kinds": g.catalog.piece(id).Kinds})
+		}
+		long := strings.Repeat("🎂", 1500)
+		w := g.do(order(map[string]any{"cake": k.ID, "kg": nil, "fill": nil, "pieces": list, "note": long, "name": long, "sample": 99999}), nil)
+		if w.Code != 200 {
+			t.Errorf("%s: %d %s", k.ID, w.Code, w.Body)
 		}
 	}
 }

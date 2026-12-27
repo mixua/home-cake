@@ -71,13 +71,14 @@ type telegram struct {
 	chat       int64
 }
 
-// send надсилає звичайний текст без розмітки, тож введене людиною не стане посиланням чи форматуванням.
-func (t *telegram) send(ctx context.Context, text string) error {
+// send надсилає текст без parse_mode, тож розмітка у введеному людиною не спрацює.
+func (t *telegram) send(ctx context.Context, text string, typed []entity) error {
 	ctx, stop := context.WithTimeout(ctx, 5*time.Second)
 	defer stop()
 	body, err := json.Marshal(map[string]any{
 		"chat_id":              t.chat,
 		"text":                 text,
+		"entities":             typed,
 		"link_preview_options": map[string]bool{"is_disabled": true},
 	})
 	if err != nil {

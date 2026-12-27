@@ -16,6 +16,8 @@ type limiter struct {
 	window time.Duration
 	keys   int
 	seen   map[string][]time.Time
+	full   time.Time // коли таблиця востаннє була заповнена
+	warned time.Time
 }
 
 func newLimiter(max int, window time.Duration, keys int) *limiter {
@@ -33,6 +35,7 @@ func (l *limiter) allow(key string, now time.Time) bool {
 			}
 		}
 		if len(l.seen) >= l.keys {
+			l.full = now
 			return false
 		}
 	}
@@ -45,6 +48,17 @@ func (l *limiter) allow(key string, now time.Time) bool {
 		return false
 	}
 	l.seen[key] = append(t, now)
+	return true
+}
+
+// overflow каже, що таблиця щойно заповнилась: це схоже на атаку з багатьох адрес. Не частіше ніж раз на every.
+func (l *limiter) overflow(now time.Time, every time.Duration) bool {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	if l.full.IsZero() || now.Sub(l.warned) < every {
+		return false
+	}
+	l.full, l.warned = time.Time{}, now
 	return true
 }
 

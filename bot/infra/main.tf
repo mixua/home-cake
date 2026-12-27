@@ -216,6 +216,15 @@ resource "google_cloud_run_v2_service_iam_member" "deploy" {
 }
 
 # ---- Нагляд
+# Хто й коли читав секрети
+resource "google_project_iam_audit_config" "secrets" {
+  project = var.project
+  service = "secretmanager.googleapis.com"
+  audit_log_config {
+    log_type = "DATA_READ"
+  }
+}
+
 # Журнал запитів Google містить IP відвідувачів. Він нам не потрібен, тому не зберігаємо.
 resource "google_logging_project_exclusion" "requests" {
   name       = "no-visitor-ip"

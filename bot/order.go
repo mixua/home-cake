@@ -60,13 +60,15 @@ type fieldError string
 func (e fieldError) Error() string { return string(e) }
 
 // message перевіряє замовлення за каталогом і складає текст для групи.
-func (c *Catalog) message(o *Order, now time.Time, site string) (string, error) {
+// Друге значення: де в тексті стоїть введене людиною.
+func (c *Catalog) message(o *Order, now time.Time, site string) (string, []entity, error) {
+	fail := func(err error) (string, []entity, error) { return "", nil, err }
 	if !idRe.MatchString(o.ID) {
-		return "", fieldError("id")
+		return fail(fieldError("id"))
 	}
 	k := c.cake(o.Cake)
 	if k == nil {
-		return "", fieldError("cake")
+		return fail(fieldError("cake"))
 	}
 	var b strings.Builder
 	fmt.Fprintf(&b, "Нове замовлення № %s\n\n%s\n", o.ID, k.Name)
@@ -75,12 +77,12 @@ func (c *Catalog) message(o *Order, now time.Time, site string) (string, error) 
 	if len(k.Sizes) > 0 {
 		i := slices.IndexFunc(k.Sizes, func(s Size) bool { return s.Name == o.Size })
 		if i < 0 {
-			return "", fieldError("size")
+			return fail(fieldError("size"))
 		}
 		fmt.Fprintf(&b, "Розмір: %s, %s\n", k.Sizes[i].Name, k.Sizes[i].Size)
 		price = k.Sizes[i].Price
 	} else if o.Size != "" {
-		return "", fieldError("size")
+		return fail(fieldError("size"))
 	}
 
 	if len(k.Fills) > 0 {
@@ -90,10 +92,10 @@ func (c *Catalog) message(o *Order, now time.Time, site string) (string, error) 
 		case slices.Contains(k.Fills, o.Fill):
 			fmt.Fprintf(&b, "Начинка: %s\n", o.Fill)
 		default:
-			return "", fieldError("fill")
+			return fail(fieldError("fill"))
 		}
 	} else if o.Fill != "" {
-		return "", fieldError("fill")
+		return fail(fieldError("fill"))
 	}
 
 	if k.Kg > 0 {
@@ -102,28 +104,28 @@ func (c *Catalog) message(o *Order, now time.Time, site string) (string, error) 
 			top = maxKg
 		}
 		if o.Kg < k.Min || o.Kg > top {
-			return "", fieldError("kg")
+			return fail(fieldError("kg"))
 		}
 		kg := math.Round(o.Kg*100) / 100
 		fmt.Fprintf(&b, "Вага: %s кг\n", strings.Replace(strconv.FormatFloat(kg, 'f', -1, 64), ".", ",", 1))
 		price = uah(int(math.Round(float64(k.Kg) * o.Kg)))
 	} else if o.Kg != 0 {
-		return "", fieldError("kg")
+		return fail(fieldError("kg"))
 	}
 
 	if len(k.Pieces) > 0 {
 		sum, err := c.pieces(&b, k, o.Pieces)
 		if err != nil {
-			return "", err
+			return fail(err)
 		}
 		price = uah(sum)
 	} else if len(o.Pieces) > 0 {
-		return "", fieldError("pieces")
+		return fail(fieldError("pieces"))
 	}
 	fmt.Fprintf(&b, "Ціна: %s\n", price)
 
 	if o.Sample < 0 || o.Sample > 99999 {
-		return "", fieldError("sample")
+		return fail(fieldError("sample"))
 	}
 	if o.Sample > 0 {
 		fmt.Fprintf(&b, "Зразок: %s/img/roboty/r%d.webp\n", site, o.Sample)
@@ -131,11 +133,11 @@ func (c *Catalog) message(o *Order, now time.Time, site string) (string, error) 
 
 	when, err := c.pickup(o, now)
 	if err != nil {
-		return "", err
+		return fail(err)
 	}
 	name := oneLine(o.Name, maxName)
 	if name == "" {
-		return "", fieldError("name")
+		return fail(fieldError("name"))
 	}
 	phone := ""
 	if phoneCh.MatchString(o.Phone) {
@@ -144,14 +146,26 @@ func (c *Catalog) message(o *Order, now time.Time, site string) (string, error) 
 		}
 	}
 	if phone == "" {
-		return "", fieldError("phone")
+		return fail(fieldError("phone"))
 	}
-	fmt.Fprintf(&b, "\nВидача: %s\nІм’я: %s\nТелефон: %s", when, name, phone)
+	var typed []entity
+	// Telegram сам робить посилання з адрес у звичайному тексті, а всередині code не робить.
+	quote := func(s string) {
+		typed = append(typed, entity{"code", units(b.String()), units(s)})
+		b.WriteString(s)
+	}
+	fmt.Fprintf(&b, "\nВидача: %s\nІм’я: ", when)
+	quote(name)
+	fmt.Fprintf(&b, "\nТелефон: %s", phone)
 	// Введене людиною стоїть останнім і одним рядком, щоб не вдавати з себе інші поля.
 	if note := oneLine(o.Note, maxNote); note != "" {
-		fmt.Fprintf(&b, "\n\nПобажання: %s", note)
+		b.WriteString("\n\nПобажання: ")
+		quote(note)
 	}
-	return cut(b.String(), maxUnits), nil
+	if units(b.String()) > maxUnits { // межі полів і каталог цього не дозволяють
+		return fail(fieldError("length"))
+	}
+	return b.String(), typed, nil
 }
 
 func (c *Catalog) pieces(b *strings.Builder, k *Cake, list []OrderPiece) (int, error) {
@@ -224,14 +238,15 @@ func oneLine(s string, limit int) string {
 	return s
 }
 
-// cut обмежує довжину так, як її рахує Telegram.
-func cut(s string, limit int) string {
-	u := utf16.Encode([]rune(s))
-	if len(u) <= limit {
-		return s
-	}
-	return string(utf16.Decode(u[:limit-1])) + "…"
+// entity — позначка частини тексту в Telegram.
+type entity struct {
+	Type   string `json:"type"`
+	Offset int    `json:"offset"`
+	Length int    `json:"length"`
 }
+
+// units рахує довжину так, як Telegram: в одиницях UTF-16.
+func units(s string) int { return len(utf16.Encode([]rune(s))) }
 
 func uah(n int) string {
 	s := strconv.Itoa(n)

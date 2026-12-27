@@ -30,8 +30,16 @@
 !test.sh
 !vesilni-torty.html
 .DS_Store
-bot/bot
-bot/infra/.terraform
-*.tfstate*
-*.tfvars
-*.tfplan
+# у bot/ теж публічне лише перелічене: поруч можуть лежати tfvars, стан Terraform чи секрети
+/bot/*
+!/bot/*.go
+!/bot/go.mod
+!/bot/Dockerfile
+!/bot/Dockerfile.dockerignore
+!/bot/README.md
+!/bot/*.sh
+!/bot/home
+!/bot/infra
+/bot/infra/*
+!/bot/infra/*.tf
+!/bot/infra/.terraform.lock.hcl

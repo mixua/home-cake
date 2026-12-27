@@ -88,7 +88,11 @@ func (s *server) order(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if !s.perIP.allow(clientKey(r, s.hops), now) {
-		refuse(http.StatusTooManyRequests, "rate", nil)
+		var err error
+		if s.perIP.overflow(now, time.Hour) {
+			err = errors.New("таблиця адрес заповнена, схоже на атаку")
+		}
+		refuse(http.StatusTooManyRequests, "rate", err)
 		return
 	}
 	var o Order
@@ -107,7 +111,7 @@ func (s *server) order(w http.ResponseWriter, r *http.Request) {
 		refuse(http.StatusBadRequest, "json", nil)
 		return
 	}
-	text, err := s.catalog.message(&o, now, s.origin)
+	text, typed, err := s.catalog.message(&o, now, s.origin)
 	if idRe.MatchString(o.ID) {
 		id = o.ID
 	}
@@ -134,7 +138,7 @@ func (s *server) order(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	// Відвідувач міг закрити сторінку: перевірене замовлення все одно доставляємо.
-	if err := s.chat.send(context.WithoutCancel(r.Context()), text); err != nil {
+	if err := s.chat.send(context.WithoutCancel(r.Context()), text, typed); err != nil {
 		refuse(http.StatusBadGateway, "telegram", err)
 		return
 	}
@@ -237,7 +241,7 @@ func main() {
 		os.Exit(1)
 	}
 	srv := &http.Server{
-		Addr: ":" + env("PORT", "8080"), Handler: s.handler(),
+		Addr: env("LISTEN", ":"+env("PORT", "8080")), Handler: s.handler(),
 		ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 10 * time.Second,
 		WriteTimeout: 20 * time.Second, IdleTimeout: time.Minute, MaxHeaderBytes: 16 << 10,
 		ErrorLog: slog.NewLogLogger(slog.DiscardHandler, slog.LevelError), // там бувають IP

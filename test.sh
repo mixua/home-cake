@@ -34,8 +34,12 @@ JS
 # адреса бота має бути дозволена в CSP, інакше браузер мовчки заблокує копію замовлення
 bot=$(sed -nE "s/^const BOT_ENDPOINT = '([^']*)'.*/\1/p" order.js)
 if [ -n "$bot" ]; then
-  [[ "$bot" =~ ^(https://[^/]+)/order$ ]] || fail "BOT_ENDPOINT має бути https://…/order"
-  for o in "${BASH_REMATCH[1]}" https://challenges.cloudflare.com; do grep -qF "$o" nginx.conf || fail "у CSP немає $o"; done
+  [[ "$bot" =~ ^(https://[^/]+)?/order$ ]] || fail "BOT_ENDPOINT має бути /order або https://…/order"
+  allowed() { grep -qE "Content-Security-Policy \"([^\"]*; )?$1 [^;\"]*$2[ ;\"]" nginx.conf || fail "у CSP, $1 немає $2"; }
+  allowed connect-src "${BASH_REMATCH[1]:-'self'}"
+  allowed script-src https://challenges.cloudflare.com
+  allowed frame-src https://challenges.cloudflare.com
+  grep -qE "^const TURNSTILE_KEY = '[^']+'" order.js || fail "немає TURNSTILE_KEY"
 fi
 
 meta=$(LC_ALL=C grep -rlaE 'Exif|EXIF' img || true) # там буває GPS

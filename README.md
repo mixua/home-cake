@@ -8,7 +8,7 @@
 
 ## Як відкрити
 
-Двічі клацніть `index.html`. Або запустіть у Docker і відкрийте http://127.0.0.1:8080:
+Двічі клацніть `index.html`. Щоб працювали переходи з інших сторінок до замовлення, запустіть у Docker і відкрийте http://127.0.0.1:8080:
 
 ```bash
 docker build -t toy-samyi-tort:local .
@@ -22,6 +22,7 @@ docker run --rm -p 127.0.0.1:8080:8080 toy-samyi-tort:local
 | Файл | Що там |
 |---|---|
 | `index.html`, `style.css` | сторінка й вигляд |
+| `bento-torty.html`, `vesilni-torty.html`, `dytiachi-torty.html`, `musovi-torty.html` | сторінки видів тортів; ціни в них і в розмітці `index.html` пишемо вручну, `test.sh` звіряє їх з `order.js` |
 | `story.js` | анімація зверху сторінки |
 | `order.js` | ціни в замовленні, перевірка й надсилання форми |
 | `gallery.js` | галерея «Наші роботи» |

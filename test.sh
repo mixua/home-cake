@@ -8,6 +8,30 @@ fail() { echo "ПОМИЛКА: $*" >&2; exit 1; }
 
 for f in order.js gallery.js story.js; do node --check "$f" || fail "синтаксис $f"; done
 
+# ціни й начинки в HTML написано вручну, тому звіряємо їх з order.js
+node <<'JS' || fail "ціни або начинки не збігаються з order.js"
+const fs = require('fs'), assert = require('assert'), read = f => fs.readFileSync(f, 'utf8'), js = read('order.js');
+const list = n => js.match(new RegExp(`const ${n} = \\[[\\s\\S]*?\\n\\];`))[0];
+const [PIECES, CAKES] = new Function(`${list('PIECES')}${list('CAKES')}return [PIECES, CAKES]`)();
+const cake = id => CAKES.find(c => c.id === id), num = s => s.match(/\d+/g).map(Number);
+const menu = JSON.parse(read('index.html').match(/ld\+json">\n(.*)\n/)[1]).hasMenu.hasMenuSection.flatMap(s => s.hasMenuItem);
+const got = menu.map(({ name, offers: o }) => [name, o.lowPrice ? [o.lowPrice, o.highPrice] : [o.price ?? o.priceSpecification.price]]);
+const want = [...CAKES.flatMap(c => c.sizes ? c.sizes.map(z => [`${c.name} ${z.name}`, num(z.price)]) : c.kg ? [[c.name, [c.kg]]] : []), ...PIECES.map(p => [p.name, [p.price]])];
+assert.deepStrictEqual(got, want);
+const kg = id => `${cake(id).kg} грн за кг`, both = [kg('biscuit'), kg('classic'), ...cake('biscuit').fills, ...cake('classic').fills];
+const pages = {
+  'bento-torty': [cake('bento').price, ...cake('bento').sizes.flatMap(z => [z.size, z.price]), ...cake('bento').fills],
+  'musovi-torty': [kg('mousse'), ...[0.8, 1, 1.4, 2].map(n => `${n * cake('mousse').kg} грн`), ...cake('mousse').fills],
+  'vesilni-torty': [...both, ...[3, 5].map(n => `${n * cake('biscuit').kg} грн`)],
+  'dytiachi-torty': both
+};
+const flat = s => s.replace(/&nbsp;/g, ' ').replace(/(\d) (?=\d{3}\b)/g, '$1');
+for (const [f, a] of Object.entries(pages)) { const t = flat(read(`${f}.html`).split('<main>')[1]); for (const x of a) assert(t.includes(x), `${f}.html: немає «${x}»`); }
+// десерти в тексті: кожна ціна за штуку має бути в списку
+const ok = new Set([...PIECES.map(p => p.price), ...CAKES.flatMap(c => c.kg ? [c.kg, ...[0.8, 1, 1.4, 2, 3, 5].map(n => n * c.kg)] : c.sizes ? c.sizes.flatMap(z => num(z.price)) : [])]);
+for (const f of Object.keys(pages)) for (const m of flat(read(`${f}.html`)).matchAll(/(\d+) грн/g)) assert(ok.has(+m[1]), `${f}.html: зайва ціна ${m[0]}`);
+JS
+
 meta=$(LC_ALL=C grep -rlaE 'Exif|EXIF' img || true) # там буває GPS
 [ -z "$meta" ] || fail "приберіть метадані EXIF: $meta"
 
@@ -30,8 +54,13 @@ expect() { # код шлях
   [ "$got" = "$1" ] || fail "$2: код $got замість $1"
 }
 
-refs=$(grep -oE '(src|href)="[^"]+"' index.html | cut -d'"' -f2 | grep -vE '^(#|[a-z]+:)' | sort -u)
+refs=$(grep -ohE '(src|href)="[^"]+"' *.html | cut -d'"' -f2 | grep -vE '^(#|[a-z]+:)' | sed 's/#.*//; s/&amp;/\&/g; s#^\./##' | sort -u)
 for p in $refs robots.txt sitemap.xml img/og.jpg; do expect 200 "/$p"; done
+for p in $(grep -oE 'cake\.mixua\.net/[^<]*' sitemap.xml | sed 's#^[^/]*/##'); do
+  expect 200 "/$p"
+  grep -qF "<link rel=\"canonical\" href=\"https://cake.mixua.net/$p\">" "$p" || fail "$p: canonical не збігається із sitemap.xml"
+  curl -s "$base/$p" | grep -qE '"style\.css\?v=[0-9a-f]{8}"' || fail "$p: style.css без версії"
+done
 expect 200 /
 page=$(curl -s "$base/")
 for f in style.css story.js order.js gallery.js; do

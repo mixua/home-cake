@@ -136,9 +136,10 @@ let x0 = null, y0 = 0;
 big.addEventListener('touchstart', e => { x0 = e.touches.length === 1 ? e.touches[0].clientX : null; y0 = e.touches[0].clientY; }, { passive: true });
 big.addEventListener('touchend', e => { if (x0 === null) return; const t = e.changedTouches[0], dx = t.clientX - x0; if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(t.clientY - y0)) put(at + (dx < 0 ? 1 : -1)); x0 = null; }, { passive: true });
 // Форма замовлення (order.js) слухає подію sample і запам'ятовує обраний зразок.
-$('#photo-want').addEventListener('click', () => {
-  const w = WORKS[shown[at]]; box.close();
-  document.dispatchEvent(new CustomEvent('sample', { detail: { id: w.id, name: w.name, src: src(w, true), sweets: w.group === 'sweets' } }));
-});
+const want = (w, keep) => document.dispatchEvent(new CustomEvent('sample', { detail: { id: w.id, name: w.name, src: src(w, true), sweets: w.group === 'sweets', keep } }));
+$('#photo-want').addEventListener('click', () => { box.close(); want(WORKS[shown[at]]); });
 draw();
+// ?sample=НОМЕР в адресі: фото, вибране на сторінці виду тортів; keep лишає позицію з ?pick
+const asked = WORKS.find(w => w.id === +new URLSearchParams(location.search).get('sample'));
+if (asked) want(asked, true);
 })();

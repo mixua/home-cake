@@ -206,7 +206,7 @@ function setSample(s) {
 $('#sample-off').addEventListener('click', () => { setSample(null); form.elements.cake[0].focus({ preventScroll: true }); });
 // «Хочу схожий» у галереї (gallery.js)
 document.addEventListener('sample', e => {
-  done.hidden = true; form.hidden = false; form.elements.cake.value = e.detail.sweets ? 'sweets' : 'idea';
+  done.hidden = true; form.hidden = false; if (!(e.detail.keep && cake())) form.elements.cake.value = e.detail.sweets ? 'sweets' : 'idea';
   setSample(e.detail); recheck('cake'); $('#order').scrollIntoView(); $('#order-h').focus({ preventScroll: true }); land();
 });
 document.addEventListener('click', e => {
@@ -222,5 +222,8 @@ document.addEventListener('click', e => {
   if (k) { done.hidden = true; form.hidden = false; form.elements.cake.value = k.dataset.pick; form.dispatchEvent(new Event('input')); if (k.tagName === 'BUTTON') $('#order').scrollIntoView(); }
   if (k || e.target.closest('a[href="#order"]')) land();
 });
+// ?pick=bento в адресі: перехід зі сторінок бенто, весільних, дитячих і мусових
+const pick = new URLSearchParams(location.search).get('pick');
+if (CAKES.some(c => c.id === pick)) form.elements.cake.value = pick;
 update();
 })();

@@ -22,7 +22,7 @@
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <script type="application/ld+json">
-{"@context":"https://schema.org","@type":"Bakery","name":"Той самий торт","url":"https://cake.mixua.net/","image":"https://cake.mixua.net/img/og.jpg","telephone":"+380637854660","address":{"@type":"PostalAddress","addressLocality":"Гостомель","addressRegion":"Київська область","addressCountry":"UA"},"openingHoursSpecification":{"@type":"OpeningHoursSpecification","dayOfWeek":["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"],"opens":"09:00","closes":"21:00"}}
+{"@context":"https://schema.org","@type":"Bakery","name":"Той самий торт","url":"https://cake.mixua.net/","image":"https://cake.mixua.net/img/og.jpg","telephone":"+380637854660","address":{"@type":"PostalAddress","addressLocality":"Гостомель","addressRegion":"Київська область","addressCountry":"UA"},"openingHoursSpecification":{"@type":"OpeningHoursSpecification","dayOfWeek":["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"],"opens":"09:00","closes":"21:00"},"hasMenu":{"@type":"Menu","hasMenuSection":[{"@type":"MenuSection","name":"Торти","hasMenuItem":[{"@type":"MenuItem","name":"Бенто-торти Mini","description":"350–500 г. Снікерс, Чорний ліс, Медівник, Спартак, Вишня-шоколад, Червоний оксамит, Банан-карамель","offers":{"@type":"AggregateOffer","priceCurrency":"UAH","lowPrice":550,"highPrice":650}},{"@type":"MenuItem","name":"Бенто-торти Maxi","description":"600–800 г. Снікерс, Чорний ліс, Медівник, Спартак, Вишня-шоколад, Червоний оксамит, Банан-карамель","offers":{"@type":"AggregateOffer","priceCurrency":"UAH","lowPrice":650,"highPrice":850}},{"@type":"MenuItem","name":"Класичні торти","description":"Наполеон, Медовик, Спартак","offers":{"@type":"Offer","priceSpecification":{"@type":"UnitPriceSpecification","price":650,"priceCurrency":"UAH","unitCode":"KGM"}}},{"@type":"MenuItem","name":"Бісквітні торти","description":"Снікерс, Чорний ліс (Шварцвальд), Рафаелло, Червоний оксамит, Молочна дівчинка, Ваніль-полуниця, Празький, П’яна вишня, Три зустрічі","offers":{"@type":"Offer","priceSpecification":{"@type":"UnitPriceSpecification","price":800,"priceCurrency":"UAH","unitCode":"KGM"}}},{"@type":"MenuItem","name":"Мусові торти","description":"Три шоколади, Вишня-шоколад, Полуничний пломбір, Кавове тірамісу, Смородина-лимон","offers":{"@type":"Offer","priceSpecification":{"@type":"UnitPriceSpecification","price":1200,"priceCurrency":"UAH","unitCode":"KGM"}}}]},{"@type":"MenuSection","name":"Десерти за штуку","hasMenuItem":[{"@type":"MenuItem","name":"Капкейки","description":"Шоколад і солона карамель, Лимон-мак, Ванільні класичні, Снікерс, Вишня-шоколад, Банан-карамель, Тірамісу","offers":{"@type":"Offer","price":75,"priceCurrency":"UAH"}},{"@type":"MenuItem","name":"Трайфли","description":"Три шоколади, Снікерс, Банан-карамель, Баунті, Тірамісу, Чорний ліс, Орео, Морквяний з карамеллю та горіхами, Медівник, Наполеон, Спартак","offers":{"@type":"Offer","price":100,"priceCurrency":"UAH"}},{"@type":"MenuItem","name":"Кейк-попси","description":"Снікерс, Ванільно-мармеладні, Орео","offers":{"@type":"Offer","price":50,"priceCurrency":"UAH"}},{"@type":"MenuItem","name":"Зефір","description":"Яблучний класичний, Чорна смородина, Вишня, Апельсин, Виноград, Банан, М’ята, Кава, Малина","offers":{"@type":"Offer","price":30,"priceCurrency":"UAH"}},{"@type":"MenuItem","name":"Печиво «Кракелюр»","description":"Шоколадне, Апельсинове","offers":{"@type":"Offer","price":40,"priceCurrency":"UAH"}},{"@type":"MenuItem","name":"Імбирне печиво","offers":{"@type":"Offer","price":15,"priceCurrency":"UAH"}},{"@type":"MenuItem","name":"Льодяники на паличці","offers":{"@type":"Offer","price":25,"priceCurrency":"UAH"}},{"@type":"MenuItem","name":"Ескімо","offers":{"@type":"Offer","price":80,"priceCurrency":"UAH"}},{"@type":"MenuItem","name":"Тістечко «Картопля»","offers":{"@type":"Offer","price":70,"priceCurrency":"UAH"}},{"@type":"MenuItem","name":"Горішки зі згущеним молоком","offers":{"@type":"Offer","price":20,"priceCurrency":"UAH"}},{"@type":"MenuItem","name":"Трубочки зі згущеним молоком","offers":{"@type":"Offer","price":45,"priceCurrency":"UAH"}}]}]}}
 </script>
 <link rel="stylesheet" href="style.css">
 </head>
@@ -41,7 +41,7 @@
     <div class="scrim" aria-hidden="true"></div>
     <div class="frame">
       <div class="scene s1" data-in="-1" data-out="1.3">
-        <h1><span>Той</span> <span>самий</span> <span>торт</span></h1>
+        <h1><span>Той</span> <span>самий</span> <span>торт</span> <small>Домашні торти на&nbsp;замовлення в&nbsp;Гостомелі</small></h1>
         <p class="lead">Торт, як удома, а&nbsp;не&nbsp;з&nbsp;магазинної полиці.</p>
         <p><a class="btn" href="#order">Замовити торт</a></p>
       </div>
@@ -95,6 +95,7 @@
   <div class="menu-head">
     <h2>Торти й&nbsp;десерти</h2>
     <p>Мусові торти печемо вагою від&nbsp;800&nbsp;г до&nbsp;2&nbsp;кг, інші торти з&nbsp;ціною за&nbsp;кілограм від&nbsp;1,5&nbsp;кг.</p>
+    <nav class="kindnav" aria-label="Докладніше про торти"><a class="link" href="bento-torty.html">Бенто-торти</a><a class="link" href="vesilni-torty.html">Весільні торти</a><a class="link" href="dytiachi-torty.html">Дитячі торти</a><a class="link" href="musovi-torty.html">Мусові торти</a></nav>
   </div>
   <ul id="list"></ul>
 </section>
@@ -121,7 +122,7 @@
         <div class="picks" id="picks"></div>
         <p class="err" id="e-cake"></p>
         <div class="sample" id="sample" hidden>
-          <img id="sample-img" alt="" width="640" height="800">
+          <img id="sample-img" alt="Обраний зразок" width="640" height="800">
           <p>Хочу схожий: <b id="sample-name"></b></p>
           <button class="link" type="button" id="sample-off">Прибрати</button>
         </div>
@@ -205,7 +206,7 @@
 </div>
 </main>
 <dialog class="photo" id="photo" aria-label="Фото роботи">
-  <img id="photo-img" alt="">
+  <img id="photo-img" alt="Фото роботи">
   <button class="ph-btn" type="button" id="photo-close" aria-label="Закрити">×</button>
   <div class="ph-bar">
     <p><b id="photo-name"></b><span id="photo-n"></span></p>

@@ -11,6 +11,7 @@
 !SECURITY.md
 !apple-touch-icon.png
 !bento-torty.html
+!bot
 !deploy-rock.sh
 !dytiachi-torty.html
 !favicon.svg
@@ -20,6 +21,7 @@
 !index.html
 !musovi-torty.html
 !nginx.conf
+!catalog.js
 !order.js
 !robots.txt
 !sitemap.xml
@@ -28,3 +30,8 @@
 !test.sh
 !vesilni-torty.html
 .DS_Store
+bot/bot
+bot/infra/.terraform
+*.tfstate*
+*.tfvars
+*.tfplan

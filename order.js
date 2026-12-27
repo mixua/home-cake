@@ -1,38 +1,15 @@
 // ▼▼▼ КУДИ НАДСИЛАТИ ЗАМОВЛЕННЯ. Впишіть між лапками; поки порожньо, форма працює як демонстрація.
 const ORDER_ENDPOINT = 'https://api.web3forms.com/submit'; // адреса приймача форми, починається з https://
 const ORDER_ACCESS_KEY = '3177dcd0-b7ec-4a9e-8e29-d8ff3457ebbb'; // публічний ключ форми, якщо приймач його просить
+// Копія замовлення в Telegram (bot/). Поки порожньо, замовлення йде лише на пошту.
+const BOT_ENDPOINT = ''; // адреса сервісу з bot/, закінчується на /order; її origin треба додати в CSP у nginx.conf
+const TURNSTILE_KEY = ''; // публічний ключ віджета Cloudflare Turnstile
 // ▲▲▲ Цей файл бачать усі відвідувачі: не вписуйте сюди пошту, паролі чи токен бота.
 
 (() => {
 'use strict';
 const $ = s => document.querySelector(s);
-// ▼ АСОРТИМЕНТ І ЦІНИ. Список на сторінці й форма будуються звідси.
-// Поштучні десерти: ціна за штуку, kinds це смаки.
-const PIECES = [
-  { id: 'cupcake', name: 'Капкейки', size: '100–130 г', price: 75, kinds: ['Шоколад і солона карамель', 'Лимон-мак', 'Ванільні класичні', 'Снікерс', 'Вишня-шоколад', 'Банан-карамель', 'Тірамісу'] },
-  { id: 'trifle', name: 'Трайфли', size: '180–220 г', price: 100, kinds: ['Три шоколади', 'Снікерс', 'Банан-карамель', 'Баунті', 'Тірамісу', 'Чорний ліс', 'Орео', 'Морквяний з карамеллю та горіхами', 'Медівник', 'Наполеон', 'Спартак'] },
-  { id: 'pop', name: 'Кейк-попси', price: 50, kinds: ['Снікерс', 'Ванільно-мармеладні', 'Орео'] },
-  { id: 'zefir', name: 'Зефір', size: '45–60 г', price: 30, kinds: ['Яблучний класичний', 'Чорна смородина', 'Вишня', 'Апельсин', 'Виноград', 'Банан', 'М’ята', 'Кава', 'Малина'] },
-  { id: 'crinkle', name: 'Печиво «Кракелюр»', size: '50–80 г', price: 40, kinds: ['Шоколадне', 'Апельсинове'] },
-  { id: 'ginger', name: 'Імбирне печиво', price: 15 },
-  { id: 'lolly', name: 'Льодяники на паличці', price: 25 },
-  { id: 'eskimo', name: 'Ескімо', price: 80 },
-  { id: 'potato', name: 'Тістечко «Картопля»', price: 70 },
-  { id: 'nut', name: 'Горішки зі згущеним молоком', price: 20 },
-  { id: 'tube', name: 'Трубочки зі згущеним молоком', price: 45 }
-];
-// kg: ціна за кілограм, min і max: вага; sizes: розміри; fills: начинки; pieces: що можна скласти поштучно.
-const CAKES = [
-  { id: 'bento', name: 'Бенто-торти', price: 'від 550 грн', sizes: [{ name: 'Mini', size: '350–500 г', price: '550–650 грн' }, { name: 'Maxi', size: '600–800 г', price: '650–850 грн' }], fills: ['Снікерс', 'Чорний ліс', 'Медівник', 'Спартак', 'Вишня-шоколад', 'Червоний оксамит', 'Банан-карамель'] },
-  { id: 'classic', name: 'Класичні торти', kg: 650, min: 1.5, fills: ['Наполеон', 'Медовик', 'Спартак'] },
-  { id: 'biscuit', name: 'Бісквітні торти', kg: 800, min: 1.5, fills: ['Снікерс', 'Чорний ліс (Шварцвальд)', 'Рафаелло', 'Червоний оксамит', 'Молочна дівчинка', 'Ваніль-полуниця', 'Празький', 'П’яна вишня', 'Три зустрічі'] },
-  { id: 'mousse', name: 'Мусові торти', kg: 1200, min: 0.8, max: 2, step: 0.2, fills: ['Три шоколади', 'Вишня-шоколад', 'Полуничний пломбір', 'Кавове тірамісу', 'Смородина-лимон'] },
-  { id: 'idea', name: 'Торт за вашою ідеєю', price: 'після погодження ескізу' },
-  { id: 'sweets', name: 'Десерти й кенді-бар', price: 'від 15 грн за штуку', pieces: PIECES.map(p => p.id), minPieces: 4 },
-  { id: 'gift', name: 'Подарункові набори', price: 'залежить від складу', pieces: ['trifle', 'cupcake', 'eskimo', 'zefir', 'nut', 'tube', 'crinkle', 'ginger'], minPieces: 1, set: true }
-];
-const ADVISE = 'Порадьте';
-const MIN_DAYS = 4, OPEN = 9, CLOSE = 21; // CLOSE: останній час, який можна вибрати
+const { pieces: PIECES, cakes: CAKES, advise: ADVISE, minDays: MIN_DAYS, open: OPEN, close: CLOSE } = CATALOG; // catalog.js
 const uah = n => String(Math.round(n)).replace(/\B(?=(\d{3})+$)/g, '\u00a0') + ' грн';
 const priceOf = c => c.kg ? `${uah(c.kg)} за кг` : c.price;
 const piecesOf = c => PIECES.filter(p => c.pieces.includes(p.id));
@@ -118,14 +95,29 @@ const checks = {
   name: () => $('#name').value.trim() ? '' : 'Напишіть, як до вас звертатися.',
   phone: () => { const v = $('#phone').value.trim(); return !v ? 'Залиште номер телефону.' : phoneOk(v) ? '' : 'Перевірте номер: потрібно 10 цифр, наприклад 0XX XXX XX XX, або з +380.'; }
 };
+if (BOT_ENDPOINT) $('#where').textContent = 'поштою через сервіс Web3Forms і в закритій групі Telegram';
 const GROUPS = ['cake', 'size', 'fill', 'pieces']; // тут кілька кнопок, а не одне поле
 const target = k => GROUPS.includes(k) ? $(`#f-${k} input, #f-${k} button`) : $('#' + k);
 function show(k) { const m = checks[k](); $('#e-' + k).textContent = m; if (!GROUPS.includes(k)) target(k).setAttribute('aria-invalid', !!m); return m; }
 
-// Збирання замовлення не залежить від способу надсилання: для Telegram через сервер досить змінити send().
+// Номер замовлення: день і місяць та три випадкові знаки без схожих (0 і O, 1 і I). Той самий у листі, у Telegram і на екрані.
+// Лишається незмінним під час повторної спроби, тому дублікат легко помітити.
+const ABC = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ'; // 32 знаки, тож залишок від ділення байта розподілено рівно
+const newId = () => { const d = new Date(), r = crypto.getRandomValues(new Uint8Array(3)); return String(d.getDate()).padStart(2, '0') + String(d.getMonth() + 1).padStart(2, '0') + '-' + [...r].map(b => ABC[b % 32]).join(''); };
+let orderId = '';
+// Те саме замовлення полями: ціну й назви бот бере зі свого catalog.js, а не звідси
+function fields() {
+  const c = cake(), o = { id: orderId, cake: c.id, date: date.value, time: time.value, note: $('#note').value.trim(), name: $('#name').value.trim(), phone: $('#phone').value.trim() };
+  if (c.sizes) o.size = chosen('size');
+  if (c.fills) o.fill = chosen('fill');
+  if (c.kg) o.kg = kilos(weight.value);
+  if (c.pieces) o.pieces = piecesOf(c).filter(p => qty[p.id]).map(p => ({ id: p.id, qty: qty[p.id], kinds: [...form.querySelectorAll(`[data-piece=${p.id}] input:checked`)].map(i => i.value) }));
+  if (sample) o.sample = sample.id;
+  return o;
+}
 // Лист без нерозривних пробілів, невидимих знаків і фігурних лапок: їх поштові програми псують найчастіше.
 const plain = t => t.replace(/[\u00a0\u2009\u202f]/g, ' ').replace(/[\u00ad\u200b-\u200f\u2060\ufeff]/g, '').replace(/[’ʼ‘`]/g, "'").replace(/[«»„“”]/g, '"');
-const collect = () => { const r = rows(true); return { subject: plain(`Замовлення: ${cake().name}, ${date.value.slice(8)}.${date.value.slice(5, 7)}`), rows: r, text: plain(r.map(([k, v]) => `${k}: ${v}`).join('\n')) }; };
+const collect = () => { orderId ||= newId(); const r = rows(true); return { id: orderId, fields: fields(), subject: plain(`Замовлення № ${orderId}: ${cake().name}, ${date.value.slice(8)}.${date.value.slice(5, 7)}`), rows: r, text: plain([['Номер', orderId], ...r].map(([k, v]) => `${k}: ${v}`).join('\n')) }; };
 async function send(order) {
   const stop = new AbortController(), timer = setTimeout(() => stop.abort(), 15000);
   // FormData без власних заголовків: браузер не робить попереднього запиту OPTIONS
@@ -136,6 +128,28 @@ async function send(order) {
     const body = await res.text(); let data = null; try { data = JSON.parse(body); } catch { /* відповідь не JSON */ }
     return res.ok && !(data && 'success' in data && data.success !== true) ? '' : refusal(res.status);
   } catch { return stop.signal.aborted ? FAIL.slow : navigator.onLine === false ? FAIL.offline : FAIL.blocked; } finally { clearTimeout(timer); }
+}
+// Перевірка від спаму. Скрипт Cloudflare вантажимо, лише коли людина почала заповнювати форму.
+let widget = null;
+function guard() {
+  if (!BOT_ENDPOINT || !TURNSTILE_KEY || guard.on) return; guard.on = true;
+  const s = document.createElement('script'); s.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit'; s.async = true;
+  s.onload = () => turnstile.ready(() => { widget = turnstile.render('#human', { sitekey: TURNSTILE_KEY, action: 'order', appearance: 'interaction-only', language: 'uk' }); });
+  document.head.append(s);
+}
+// Копія в Telegram. Повертає true, якщо бот прийняв; збій тут не заважає листу.
+async function sendBot(order) {
+  const token = widget !== null && turnstile.getResponse(widget); if (!token) return false;
+  const stop = new AbortController(), timer = setTimeout(() => stop.abort(), 10000);
+  try {
+    const res = await fetch(BOT_ENDPOINT, { method: 'POST', signal: stop.signal, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...order.fields, token }) });
+    return res.ok;
+  } catch { return false; } finally { clearTimeout(timer); turnstile.reset(widget); } // ключ перевірки одноразовий
+}
+// Обидва шляхи незалежні: досить, щоб спрацював один
+async function deliver(order) {
+  const [why, copied] = await Promise.all([ORDER_ENDPOINT ? send(order) : FAIL.blocked, BOT_ENDPOINT ? sendBot(order) : false]);
+  return copied ? '' : why;
 }
 // send() повертає порожній рядок, коли прийнято, інакше причину для людини
 const refusal = c => `Замовлення не надіслано: ${c === 429 ? 'забагато спроб поспіль, спробуйте за годину' : c >= 500 ? 'у сервісу надсилання збій' : 'сервіс надсилання його не прийняв'}. Код: HTTP ${c}.`;
@@ -161,7 +175,7 @@ const submit = form.querySelector('[type=submit]');
 function finish(order, sent) {
   $('#fail').hidden = true; submit.textContent = 'Замовити';
   $('#done-h').textContent = sent ? 'Замовлення надіслано' : `${$('#name').value.trim()}, ось що ви вибрали`;
-  $('#demo').hidden = sent; $('#sent').hidden = !sent; $('#again').textContent = sent ? 'Нове замовлення' : 'Змінити замовлення'; done.dataset.sent = sent ? 1 : '';
+  $('#done-no').textContent = order.id; $('#demo').hidden = sent; $('#sent').hidden = !sent; $('#again').textContent = sent ? 'Нове замовлення' : 'Змінити замовлення'; done.dataset.sent = sent ? 1 : '';
   fill($('#done-sum'), order.rows); form.hidden = true; done.hidden = false;
   $('#done-h').focus({ preventScroll: true }); $('#order').scrollIntoView();
 }
@@ -170,7 +184,7 @@ let busy = false;
 let tried = false;
 // Поки відкрито вибір дати чи часу, полів не чіпаємо: iOS через це закриває вибір. Перевіряємо, коли людина вийшла з поля.
 const recheck = id => { if (tried) (checks[id] ? [id] : [...GROUPS, 'weight']).forEach(show); };
-form.addEventListener('input', e => { update(); if (e.target !== date && e.target !== time) recheck(e.target.id); });
+form.addEventListener('input', e => { guard(); update(); if (e.target !== date && e.target !== time) recheck(e.target.id); });
 // Із затримкою: інакше помилка зникає під час натискання, кнопка зсувається і Safari губить клік.
 form.addEventListener('focusout', e => { update(); if (e.target === date || e.target === time) setTimeout(recheck, 300, e.target.id); });
 // Спершу миттєво гортаємо, потім фокус. На дату й час фокус ставимо поруч, щоб вибір не відкривався сам.
@@ -185,15 +199,15 @@ form.addEventListener('submit', async e => {
   const bad = Object.keys(checks).filter(show);
   if (bad.length) return reveal(bad[0]);
   const order = collect();
-  if (!ORDER_ENDPOINT) return finish(order, false);
+  if (!ORDER_ENDPOINT && !BOT_ENDPOINT) return finish(order, false);
   busy = true; submit.disabled = true; submit.textContent = 'Надсилаємо…'; $('.fields').inert = true; $('#fail').hidden = true;
-  const why = $('#hp-x').value ? FAIL.bot : await send(order); // пастку заповнюють лише боти
+  const why = $('#hp-x').value ? FAIL.bot : await deliver(order); // пастку заповнюють лише боти
   busy = false; submit.disabled = false; $('.fields').inert = false;
   if (!why) return finish(order, true);
   submit.textContent = 'Повторити'; $('#why').textContent = why; $('#copied').textContent = ''; $('#raw').hidden = true; $('#fail').hidden = false;
   $('#fail').focus({ preventScroll: true }); $('#fail').scrollIntoView({ block: 'center' });
 });
-$('#again').addEventListener('click', () => { if (done.dataset.sent) { form.reset(); setSample(null); tried = false; done.dataset.sent = ''; update(); } done.hidden = true; form.hidden = false; $('#order-h').focus({ preventScroll: true }); $('#order').scrollIntoView(); });
+$('#again').addEventListener('click', () => { if (done.dataset.sent) { form.reset(); orderId = ''; setSample(null); tried = false; done.dataset.sent = ''; update(); } done.hidden = true; form.hidden = false; $('#order-h').focus({ preventScroll: true }); $('#order').scrollIntoView(); });
 // Після переходу до форми один раз звіряємо місце; дотик людини це скасовує.
 let landing;
 const land = () => { clearTimeout(landing); if (matchMedia('(pointer:coarse)').matches) landing = setTimeout(() => { if (Math.abs($('#order').getBoundingClientRect().top - 30) > 40) $('#order').scrollIntoView(); }, 400); };

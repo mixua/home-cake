@@ -1,0 +1,6 @@
+# усе заборонено, крім коду бота й каталогу
+*
+!catalog.js
+!bot/go.mod
+!bot/*.go
+bot/*_test.go

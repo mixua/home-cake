@@ -10,8 +10,8 @@ RUN sed -i "s/listen 8080;/listen $LISTEN;/" /nginx.conf && grep -qF "listen $LI
 
 # версія у посиланнях: Cloudflare тримає js і css у браузері 4 години
 WORKDIR /site
-COPY index.html bento-torty.html dytiachi-torty.html musovi-torty.html vesilni-torty.html style.css story.js order.js gallery.js ./
-RUN for f in style.css story.js order.js gallery.js; do \
+COPY index.html bento-torty.html dytiachi-torty.html musovi-torty.html vesilni-torty.html style.css story.js catalog.js order.js gallery.js ./
+RUN for f in style.css story.js catalog.js order.js gallery.js; do \
       v=$(md5sum $f | cut -c1-8); sed -i "s/\"$f\"/\"$f?v=$v\"/" *.html; grep -qF "\"$f?v=$v\"" index.html || exit 1; \
     done
 
@@ -22,7 +22,7 @@ COPY --from=nginx /usr/sbin/nginx /usr/sbin/nginx
 COPY --from=nginx /etc/nginx/mime.types /etc/nginx/mime.types
 COPY --from=nginx /nginx.conf /etc/nginx/nginx.conf
 COPY --from=nginx /site/*.html /site/
-COPY style.css story.js order.js gallery.js robots.txt sitemap.xml favicon.svg apple-touch-icon.png /site/
+COPY style.css story.js catalog.js order.js gallery.js robots.txt sitemap.xml favicon.svg apple-touch-icon.png /site/
 COPY img /site/img
 COPY fonts /site/fonts
 USER 65532:65532

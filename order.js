@@ -8,6 +8,8 @@ const TURNSTILE_KEY = '0x4AAAAAAHEpXUK3BFMstf_U'; // публічний ключ
 
 (() => {
 'use strict';
+// Справжні замовлення йдуть лише з цієї адреси. Будь-де інде (локально, чернетка) форма працює як демонстрація.
+const LIVE = location.hostname === 'cake.mixua.net';
 const $ = s => document.querySelector(s);
 const { pieces: PIECES, cakes: CAKES, advise: ADVISE, minDays: MIN_DAYS, open: OPEN, close: CLOSE } = CATALOG; // catalog.js
 const uah = n => String(Math.round(n)).replace(/\B(?=(\d{3})+$)/g, '\u00a0') + ' грн';
@@ -26,7 +28,7 @@ const about = c => c.sizes ? `<ul>${c.sizes.map(z => `<li><p>${line(z.name, z.si
   : c.fills ? kindsText(c.fills)
   : c.set ? kindsText(piecesOf(c).map(p => p.name))
   : c.pieces ? `<ul>${piecesOf(c).map(p => `<li><p>${line(p.name, p.size, uah(p.price))}</p>${p.kinds ? kindsText(p.kinds) : ''}</li>`).join('')}</ul>` : '';
-const kindsText = a => `<p class="kinds">${a.join(', ')}</p>`;
+const kindsText = a => `<p class="kinds">${a.join(', ').replaceAll('-', '\u2060-\u2060')}</p>`;
 $('#list').innerHTML = CAKES.map(c => `<li><button type="button" data-pick="${c.id}"><b>${c.name}</b><span>${c.price && !/\d/.test(c.price) ? 'ціна ' : ''}${priceOf(c)}</span></button>${about(c)}</li>`).join('');
 $('#picks').innerHTML = CAKES.map(c => `<label><input type="radio" name="cake" value="${c.id}"><span>${c.name}</span></label>`).join('');
 for (let m = OPEN * 60; m <= CLOSE * 60; m += 30) time.add(new Option(`${Math.floor(m / 60)}:${m % 60 ? '30' : '00'}`));
@@ -131,7 +133,7 @@ async function send(order) {
 // Перевірка від спаму. Скрипт Cloudflare вантажимо, лише коли людина почала заповнювати форму.
 let widget = null;
 function guard() {
-  if (!BOT_ENDPOINT || !TURNSTILE_KEY || guard.on) return; guard.on = true;
+  if (!LIVE || !BOT_ENDPOINT || !TURNSTILE_KEY || guard.on) return; guard.on = true;
   const s = document.createElement('script'); s.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit'; s.async = true;
   s.onload = () => { widget = turnstile.render('#human', { sitekey: TURNSTILE_KEY, action: 'order', appearance: 'interaction-only', language: 'uk' }); };
   document.head.append(s);
@@ -200,7 +202,7 @@ form.addEventListener('submit', async e => {
   const bad = Object.keys(checks).filter(show);
   if (bad.length) return reveal(bad[0]);
   const order = collect();
-  if (!ORDER_ENDPOINT && !BOT_ENDPOINT) return finish(order, false);
+  if (!LIVE || (!ORDER_ENDPOINT && !BOT_ENDPOINT)) return finish(order, false);
   busy = true; submit.disabled = true; submit.textContent = 'Надсилаємо…'; $('.fields').inert = true; $('#fail').hidden = true;
   const why = $('#hp-x').value ? FAIL.bot : await deliver(order); // пастку заповнюють лише боти
   busy = false; submit.disabled = false; $('.fields').inert = false;

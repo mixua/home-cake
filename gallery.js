@@ -5,7 +5,7 @@
 (() => {
 'use strict';
 const GROUPS = [['berry', 'Ягоди й квіти'], ['fest', 'До свята'], ['kids', 'Дитячі'], ['church', 'Весілля, хрестини, Великдень'], ['sweets', 'Тістечка й десерти']];
-const START = 8;
+const START = 10;
 const WORKS = [
   [5861, 'church', 'Великодній торт у шоколаді з полуницею', 'big'],
   [4052, 'church', 'Триярусний весільний торт із синім мереживом', 'big'],
@@ -15,9 +15,9 @@ const WORKS = [
   [5850, 'sweets', 'Десерти в стаканчиках'],
   [5860, 'kids', 'Торт на перший день народження'],
   [5874, 'berry', 'Торт із трояндами, ожиною й лохиною', 'wide'],
-  [5839, 'church', 'Плетена паска з написом «ХВ»', 'big'],
   [5855, 'sweets', 'Набори до 8 Березня'],
   [5862, 'fest', 'Торт на сорокаріччя з мармеладом'],
+  [5839, 'church', 'Плетена паска з написом «ХВ»', 'big'],
   [5878, 'sweets', 'Тришаровий десерт у стаканчику', 'wide'],
   [6039, 'kids', 'Солодкий стіл із Пікачу', 'wide'],
   [6051, 'berry', 'Рожевий торт із гранатом, ківі й апельсином'],
@@ -102,7 +102,7 @@ const tiles = WORKS.map((w, i) => {
   const b = document.createElement('button'), im = new Image();
   b.type = 'button'; b.className = 'work ' + w.size; b.dataset.i = i;
   im.loading = 'lazy'; im.decoding = 'async'; im.alt = w.name; im.width = 640; im.height = w.size === 'wide' ? 400 : 800;
-  im.sizes = w.size ? '(max-width:820px) 92vw, 600px' : '(max-width:820px) 46vw, 300px';
+  im.sizes = w.size ? '(max-width:820px) 92vw, 510px' : '(max-width:820px) 46vw, 300px';
   im.srcset = `${src(w, true)} 640w, ${src(w)} 1200w`; im.src = src(w, true);
   b.append(im); grid.append(b); return b;
 });

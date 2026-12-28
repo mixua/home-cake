@@ -31,6 +31,9 @@ const ok = new Set([...PIECES.map(p => p.price), ...CAKES.flatMap(c => c.kg ? [c
 for (const f of Object.keys(pages)) for (const m of flat(read(`${f}.html`)).matchAll(/(\d+) грн/g)) assert(ok.has(+m[1]), `${f}.html: зайва ціна ${m[0]}`);
 JS
 
+# справжні замовлення йдуть лише з бойового домену
+grep -qxF "const LIVE = location.hostname === 'cake.mixua.net';" order.js || fail "у order.js змінено умову LIVE"
+
 # адреса бота має бути дозволена в CSP, інакше браузер мовчки заблокує копію замовлення
 bot=$(sed -nE "s/^const BOT_ENDPOINT = '([^']*)'.*/\1/p" order.js)
 if [ -n "$bot" ]; then

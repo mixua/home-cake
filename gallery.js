@@ -139,7 +139,10 @@ big.addEventListener('touchend', e => { if (x0 === null) return; const t = e.cha
 const want = (w, keep) => document.dispatchEvent(new CustomEvent('sample', { detail: { id: w.id, name: w.name, src: src(w, true), sweets: w.group === 'sweets', keep } }));
 $('#photo-want').addEventListener('click', () => { box.close(); want(WORKS[shown[at]]); });
 draw();
-// ?sample=НОМЕР в адресі: фото, вибране на сторінці виду тортів; keep лишає позицію з ?pick
-const asked = WORKS.find(w => w.id === +new URLSearchParams(location.search).get('sample'));
+// #pick=bento&sample=НОМЕР в адресі: фото, вибране на сторінці виду тортів; keep лишає позицію з pick
+const hash = new URLSearchParams(location.hash.slice(1));
+const asked = WORKS.find(w => w.id === +(hash.get('sample') || new URLSearchParams(location.search).get('sample')));
 if (asked) want(asked, true);
+// браузер сам прокручує до форми, і оновлення сторінки лишає людину там
+if (hash.has('pick')) location.replace('#order');
 })();

@@ -48,6 +48,12 @@ fi
 meta=$(LC_ALL=C grep -rlaE 'Exif|EXIF' img || true) # там буває GPS
 [ -z "$meta" ] || fail "приберіть метадані EXIF: $meta"
 
+# параметри форми лише після #: адреси з ?pick Google сканує як копії головної
+if grep -nE 'href="[^"#]*\?' *.html; then fail "посилання з ? створює для Google копію сторінки"; fi
+hrefs=$(grep -ohE 'href="\./#pick=[^"]*"' *.html | sort -u)
+for id in $(grep -oE 'pick=[a-z]+' <<<"$hrefs" | cut -d= -f2 | sort -u); do grep -qE "\"id\": *\"$id\"" catalog.js || fail "у catalog.js немає $id"; done
+for n in $(grep -oE 'sample=[0-9]+' <<<"$hrefs" | cut -d= -f2); do grep -qE "^ +\[$n, '" gallery.js || fail "у gallery.js немає фото $n"; done
+
 docker build -q -t "$IMG" . >/dev/null || fail "образ не зібрався"
 trap 'docker rm -f "$NAME" >/dev/null 2>&1 || true' EXIT
 # ті самі обмеження, що в deploy-rock.sh, лише мережа з портом на localhost

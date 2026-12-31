@@ -239,8 +239,8 @@ document.addEventListener('click', e => {
   if (k) { done.hidden = true; form.hidden = false; form.elements.cake.value = k.dataset.pick; form.dispatchEvent(new Event('input')); if (k.tagName === 'BUTTON') $('#order').scrollIntoView(); }
   if (k || e.target.closest('a[href="#order"]')) land();
 });
-// ?pick=bento в адресі: перехід зі сторінок бенто, весільних, дитячих і мусових
-const pick = new URLSearchParams(location.search).get('pick');
+// #pick=bento в адресі: перехід зі сторінок бенто, весільних, дитячих і мусових. Після #, бо ?pick Google сканує як окремі сторінки; старі адреси з ?pick теж працюють
+const pick = new URLSearchParams(location.hash.slice(1)).get('pick') || new URLSearchParams(location.search).get('pick');
 if (CAKES.some(c => c.id === pick)) form.elements.cake.value = pick;
 update();
 })();
